@@ -1,0 +1,1419 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="theme-color" content="#0f172a">
+    <link rel="manifest" href="./manifest.json">
+    <link rel="icon" href="./icon-192.png" sizes="192x192">
+    <link rel="apple-touch-icon" href="./icon-192.png">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Football Team Shuffler</title>
+    <style>
+        :root {
+            --bg-color: #0f172a;
+            --card-bg: #1e293b;
+            --card-border: #334155;
+            --text-main: #f8fafc;
+            --text-sub: #94a3b8;
+            --team-a-bg: #1e3a8a;
+            --team-a-border: #3b82f6;
+            --team-a-badge: #60a5fa;
+            --team-b-bg: #7c2d12;
+            --team-b-border: #f97316;
+            --team-b-badge: #fb923c;
+            --accent-green: #16a34a;
+            --accent-red: #dc2626;
+            --accent-yellow: #ca8a04;
+        }
+
+        /* High contrast mode for bright outdoors */
+        body.high-contrast {
+            --bg-color: #000000;
+            --card-bg: #111111;
+            --card-border: #ffffff;
+            --text-main: #ffffff;
+            --text-sub: #cccccc;
+            --team-a-bg: #002266;
+            --team-a-border: #0066ff;
+            --team-a-badge: #88bbff;
+            --team-b-bg: #662200;
+            --team-b-border: #ff6600;
+            --team-b-badge: #ffbb88;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            min-height: 100vh;
+            padding: 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding-bottom: 8px;
+            border-bottom: 2px solid var(--card-border);
+        }
+
+        h1 {
+            font-size: 1.4rem;
+            font-weight: 800;
+            letter-spacing: -0.5px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .header-actions {
+            display: flex;
+            gap: 8px;
+        }
+
+        .btn-icon {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            color: var(--text-main);
+            padding: 8px 12px;
+            border-radius: 8px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .btn-icon:active {
+            opacity: 0.7;
+        }
+
+        .card {
+            background-color: var(--card-bg);
+            border: 2px solid var(--card-border);
+            border-radius: 12px;
+            padding: 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .card-title {
+            font-size: 1.1rem;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .badge {
+            background: var(--card-border);
+            color: var(--text-main);
+            padding: 2px 8px;
+            border-radius: 999px;
+            font-size: 0.85rem;
+            font-weight: bold;
+        }
+
+        /* Roster controls */
+        .roster-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+            gap: 10px;
+        }
+
+        .player-card {
+            background: var(--bg-color);
+            border: 2px solid var(--card-border);
+            border-radius: 10px;
+            padding: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            cursor: pointer;
+            min-height: 52px;
+            transition: all 0.15s ease;
+        }
+
+        .player-card.selected {
+            border-color: var(--accent-green);
+            background: rgba(22, 163, 74, 0.15);
+        }
+
+        .player-card.selected .check-icon {
+            background: var(--accent-green);
+            border-color: var(--accent-green);
+            color: #fff;
+        }
+
+        .player-name {
+            font-weight: 700;
+            font-size: 1rem;
+            word-break: break-word;
+        }
+
+        .check-icon {
+            width: 22px;
+            height: 22px;
+            border-radius: 6px;
+            border: 2px solid var(--text-sub);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.8rem;
+            font-weight: bold;
+            flex-shrink: 0;
+        }
+
+        .roster-actions {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            padding: 12px 16px;
+            border-radius: 10px;
+            font-weight: 700;
+            font-size: 0.95rem;
+            border: none;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            min-height: 48px;
+            flex: 1;
+        }
+
+        .btn:active {
+            transform: scale(0.98);
+        }
+
+        .btn-subtle {
+            background: var(--bg-color);
+            color: var(--text-main);
+            border: 1px solid var(--card-border);
+        }
+
+        .btn-primary {
+            background: var(--accent-green);
+            color: #ffffff;
+            font-size: 1.25rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            box-shadow: 0 4px 12px rgba(22, 163, 74, 0.3);
+        }
+
+        .btn-primary:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            box-shadow: none;
+        }
+
+        /* Controls / Toggles */
+        .controls-group {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .toggle-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: var(--bg-color);
+            padding: 10px 14px;
+            border-radius: 8px;
+            border: 1px solid var(--card-border);
+        }
+
+        .toggle-label {
+            font-weight: 600;
+            font-size: 0.9rem;
+        }
+
+        .switch {
+            position: relative;
+            display: inline-block;
+            width: 48px;
+            height: 26px;
+        }
+
+        .switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background-color: var(--card-border);
+            transition: .2s;
+            border-radius: 26px;
+        }
+
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 18px;
+            width: 18px;
+            left: 4px;
+            bottom: 4px;
+            background-color: white;
+            transition: .2s;
+            border-radius: 50%;
+        }
+
+        input:checked + .slider {
+            background-color: var(--accent-green);
+        }
+
+        input:checked + .slider:before {
+            transform: translateX(22px);
+        }
+
+        /* Timer display */
+        .timer-card {
+            background: var(--bg-color);
+            border: 2px solid var(--card-border);
+            border-radius: 10px;
+            padding: 12px;
+            text-align: center;
+        }
+
+        .timer-display {
+            font-size: 2.8rem;
+            font-weight: 900;
+            font-family: monospace;
+            letter-spacing: 2px;
+            color: #38bdf8;
+            margin: 4px 0;
+        }
+
+        .timer-presets {
+            display: flex;
+            gap: 6px;
+            justify-content: center;
+            margin-bottom: 10px;
+        }
+
+        .chip {
+            padding: 6px 12px;
+            border-radius: 6px;
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            color: var(--text-main);
+            font-weight: 700;
+            font-size: 0.85rem;
+            cursor: pointer;
+        }
+
+        .chip.active {
+            background: #0284c7;
+            border-color: #38bdf8;
+            color: white;
+        }
+
+        .timer-btns {
+            display: flex;
+            gap: 8px;
+        }
+
+        /* Teams Layout */
+        .teams-container {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 12px;
+        }
+
+        @media (min-width: 600px) {
+            .teams-container {
+                grid-template-columns: 1fr 1fr;
+            }
+        }
+
+        .team-box {
+            border-radius: 10px;
+            padding: 14px;
+            border: 2px solid;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .team-a {
+            background: var(--team-a-bg);
+            border-color: var(--team-a-border);
+        }
+
+        .team-b {
+            background: var(--team-b-bg);
+            border-color: var(--team-b-border);
+        }
+
+        .team-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 1.1rem;
+            font-weight: 800;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+            padding-bottom: 6px;
+        }
+
+        .team-a .team-badge {
+            background: var(--team-a-badge);
+            color: #000;
+        }
+
+        .team-b .team-badge {
+            background: var(--team-b-badge);
+            color: #000;
+        }
+
+        .team-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .team-player {
+            background: rgba(0, 0, 0, 0.25);
+            padding: 10px 12px;
+            border-radius: 6px;
+            font-weight: 700;
+            font-size: 1.05rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            cursor: pointer;
+            border: 2px solid transparent;
+        }
+
+        .team-player.swapping {
+            border-color: #facc15;
+            background: rgba(250, 204, 21, 0.2);
+        }
+
+        /* Swap banner */
+        .swap-banner {
+            background: var(--accent-yellow);
+            color: #000;
+            padding: 8px 12px;
+            border-radius: 6px;
+            font-weight: 700;
+            font-size: 0.85rem;
+            text-align: center;
+            display: none;
+        }
+
+        .swap-banner.active {
+            display: block;
+        }
+
+        /* Secondary Actions Bar */
+        .secondary-actions {
+            display: flex;
+            gap: 8px;
+        }
+
+        /* Warning banner */
+        .alert-box {
+            background: var(--accent-red);
+            color: white;
+            padding: 12px;
+            border-radius: 8px;
+            font-weight: 700;
+            text-align: center;
+            display: none;
+        }
+
+        /* Modal Styles */
+        .modal-overlay {
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0, 0, 0, 0.85);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            z-index: 1000;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.2s ease;
+        }
+
+        .modal-overlay.active {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .modal-body {
+            background: var(--card-bg);
+            border: 2px solid var(--card-border);
+            border-radius: 12px;
+            padding: 20px;
+            width: 100%;
+            max-width: 450px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .modal-title {
+            font-size: 1.25rem;
+            font-weight: 800;
+        }
+
+        .input-field {
+            background: var(--bg-color);
+            border: 2px solid var(--card-border);
+            color: var(--text-main);
+            padding: 12px;
+            border-radius: 8px;
+            font-size: 1rem;
+            width: 100%;
+            font-weight: 600;
+        }
+
+        .input-field:focus {
+            outline: none;
+            border-color: var(--accent-green);
+        }
+
+        .edit-player-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px 0;
+            border-bottom: 1px solid var(--card-border);
+        }
+
+        /* Time up notification banner */
+        .timeup-overlay {
+            background: rgba(220, 38, 38, 0.95);
+        }
+
+        .timeup-content {
+            text-align: center;
+            color: white;
+        }
+
+        .timeup-title {
+            font-size: 2rem;
+            font-weight: 900;
+            margin-bottom: 8px;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Header -->
+    <header>
+        <h1>⚽ Team Shuffler</h1>
+        <div class="header-actions">
+            <button class="btn-icon" id="btn-fullscreen" title="Toggle Full Screen">⛶ Fullscreen</button>
+            <button class="btn-icon" id="btn-contrast" title="Toggle Contrast">☀️ Outdoor Mode</button>
+            <button class="btn-icon" id="btn-manage-roster" title="Manage Roster">⚙️ Roster</button>
+        </div>
+    </header>
+
+    <!-- Alert / Warning Message -->
+    <div id="alert-box" class="alert-box">
+        ⚠️ Select at least 2 players to shuffle teams.
+    </div>
+
+    <!-- Active Teams & Action Section -->
+    <main class="card">
+        <button id="btn-shuffle" class="btn btn-primary">🔀 SHUFFLE TEAMS</button>
+
+        <div id="swap-banner" class="swap-banner">
+            🔄 Swap Mode Active: Tap a player on Team A and a player on Team B to exchange them.
+        </div>
+
+        <div class="teams-container">
+            <div class="team-box team-a">
+                <div class="team-header">
+                    <span>TEAM A</span>
+                    <span id="badge-team-a" class="badge team-badge">0</span>
+                </div>
+                <div id="list-team-a" class="team-list">
+                    <!-- Dynamic Team A Players -->
+                </div>
+            </div>
+
+            <div class="team-box team-b">
+                <div class="team-header">
+                    <span>TEAM B</span>
+                    <span id="badge-team-b" class="badge team-badge">0</span>
+                </div>
+                <div id="list-team-b" class="team-list">
+                    <!-- Dynamic Team B Players -->
+                </div>
+            </div>
+        </div>
+
+        <div class="secondary-actions">
+            <button id="btn-swap-mode" class="btn btn-subtle">🔄 Swap Players</button>
+            <button id="btn-undo" class="btn btn-subtle" disabled>↩️ Undo</button>
+        </div>
+
+        <div style="display: flex; justify-content: space-between; font-size: 0.85rem; color: var(--text-sub); padding: 0 4px;">
+            <span>Shuffles this session: <strong id="shuffle-count" style="color: var(--text-main);">0</strong></span>
+            <button id="btn-reset-session" style="background: none; border: none; color: var(--accent-red); font-weight: bold; cursor: pointer;">Reset Session</button>
+        </div>
+    </main>
+
+    <!-- Training Mode & Timer Controls -->
+    <section class="card">
+        <div class="card-header">
+            <div class="card-title">⏱️ Training Timer</div>
+            <div class="toggle-row" style="padding: 4px 8px;">
+                <span class="toggle-label" style="font-size: 0.8rem;">Timed Mode</span>
+                <label class="switch">
+                    <input type="checkbox" id="toggle-timed-mode">
+                    <span class="slider"></span>
+                </label>
+            </div>
+        </div>
+
+        <div id="timer-container" class="timer-card" style="display: none;">
+            <div class="timer-presets">
+                <button class="chip" data-mins="5">5m</button>
+                <button class="chip" data-mins="10">10m</button>
+                <button class="chip active" data-mins="15">15m</button>
+                <button class="chip" data-mins="20">20m</button>
+                <button class="chip" data-mins="30">30m</button>
+            </div>
+
+            <div id="timer-display" class="timer-display">15:00</div>
+
+            <div class="timer-btns">
+                <button id="btn-timer-start" class="btn btn-subtle" style="background: var(--accent-green); color: white;">Start</button>
+                <button id="btn-timer-pause" class="btn btn-subtle" style="display: none;">Pause</button>
+                <button id="btn-timer-reset" class="btn btn-subtle">Reset</button>
+            </div>
+        </div>
+
+        <div class="controls-group">
+            <div class="toggle-row">
+                <span class="toggle-label">🧠 Avoid Repeating Previous Teams</span>
+                <label class="switch">
+                    <input type="checkbox" id="toggle-smart-shuffle">
+                    <span class="slider"></span>
+                </label>
+            </div>
+
+            <div class="toggle-row">
+                <span class="toggle-label">🔒 Keep Screen Awake</span>
+                <label class="switch">
+                    <input type="checkbox" id="toggle-wakelock">
+                    <span class="slider"></span>
+                </label>
+            </div>
+        </div>
+    </section>
+
+    <!-- Attendance Selection Grid -->
+    <section class="card">
+        <div class="card-header">
+            <div class="card-title">
+                👥 Roster & Attendance
+            </div>
+            <span id="badge-selected-count" class="badge">0 / 0</span>
+        </div>
+
+        <div class="roster-actions">
+            <button id="btn-select-all" class="btn btn-subtle" style="min-height: 38px; padding: 6px 12px; font-size: 0.85rem;">Select All</button>
+            <button id="btn-clear-all" class="btn btn-subtle" style="min-height: 38px; padding: 6px 12px; font-size: 0.85rem;">Clear All</button>
+        </div>
+
+        <div id="roster-grid" class="roster-grid">
+            <!-- Dynamic Player Cards -->
+        </div>
+    </section>
+
+    <!-- Manage Roster Modal -->
+    <div id="modal-roster" class="modal-overlay">
+        <div class="modal-body">
+            <div class="card-header">
+                <div class="modal-title">Edit Roster</div>
+                <button id="btn-close-roster-modal" class="btn-icon">✖</button>
+            </div>
+            
+            <div style="display: flex; gap: 8px;">
+                <input type="text" id="input-new-player" class="input-field" placeholder="New player name..." maxlength="20">
+                <button id="btn-add-player" class="btn btn-subtle" style="background: var(--accent-green); color: white;">Add</button>
+            </div>
+
+            <div id="modal-roster-list" style="max-height: 300px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px;">
+                <!-- Edit List -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Time Up Alarm Modal Notification -->
+    <div id="modal-timeup" class="modal-overlay timeup-overlay">
+        <div class="modal-body timeup-content">
+            <div class="timeup-title">⏰ TIME TO RESHUFFLE!</div>
+            <p style="font-size: 1.1rem; margin-bottom: 12px;">Training interval completed.</p>
+            <button id="btn-reshuffle-now" class="btn btn-primary" style="background: white; color: var(--accent-red); font-size: 1.3rem;">RESHUFFLE NOW</button>
+            <button id="btn-dismiss-alarm" class="btn btn-subtle" style="color: white; border-color: white; margin-top: 8px;">Dismiss</button>
+        </div>
+    </div>
+
+    <script>
+        // Default Preloaded Roster
+        const DEFAULT_ROSTER = [
+            "Aytug", "Sofian", "Ben", "Ida", "Hervé",
+            "Aleksi", "Simon", "Philipp", "Rafael", "Hasan"
+        ];
+
+        // App State
+        let state = {
+            roster: [], // Array of strings (player names)
+            attendance: {}, // { playerName: boolean }
+            teamA: [],
+            teamB: [],
+            previousTeamA: null, // For undo
+            previousTeamB: null,
+            history: [], // Recent splits for smart mix logic
+            shuffleCount: 0,
+            smartMix: false,
+            timedMode: false,
+            timerDurationMins: 15,
+            timerRemainingSecs: 15 * 60,
+            timerRunning: false,
+            timerEndTime: null,
+            wakeLockEnabled: false,
+            swapMode: false,
+            swapSelected: null // { team: 'A'|'B', index: number }
+        };
+
+        // System handles
+        let timerInterval = null;
+        let wakeLock = null;
+        let audioCtx = null;
+
+        // DOM Elements
+        const rosterGrid = document.getElementById('roster-grid');
+        const badgeSelectedCount = document.getElementById('badge-selected-count');
+        const btnSelectAll = document.getElementById('btn-select-all');
+        const btnClearAll = document.getElementById('btn-clear-all');
+        const btnShuffle = document.getElementById('btn-shuffle');
+        const listTeamA = document.getElementById('list-team-a');
+        const listTeamB = document.getElementById('list-team-b');
+        const badgeTeamA = document.getElementById('badge-team-a');
+        const badgeTeamB = document.getElementById('badge-team-b');
+        const btnUndo = document.getElementById('btn-undo');
+        const btnSwapMode = document.getElementById('btn-swap-mode');
+        const swapBanner = document.getElementById('swap-banner');
+        const shuffleCountEl = document.getElementById('shuffle-count');
+        const alertBox = document.getElementById('alert-box');
+        const btnResetSession = document.getElementById('btn-reset-session');
+        const btnContrast = document.getElementById('btn-contrast');
+        const btnFullscreen = document.getElementById('btn-fullscreen');
+        
+        // Modal elements
+        const btnManageRoster = document.getElementById('btn-manage-roster');
+        const modalRoster = document.getElementById('modal-roster');
+        const btnCloseRosterModal = document.getElementById('btn-close-roster-modal');
+        const inputNewPlayer = document.getElementById('input-new-player');
+        const btnAddPlayer = document.getElementById('btn-add-player');
+        const modalRosterList = document.getElementById('modal-roster-list');
+        
+        // Timer Elements
+        const toggleTimedMode = document.getElementById('toggle-timed-mode');
+        const timerContainer = document.getElementById('timer-container');
+        const timerDisplay = document.getElementById('timer-display');
+        const btnTimerStart = document.getElementById('btn-timer-start');
+        const btnTimerPause = document.getElementById('btn-timer-pause');
+        const btnTimerReset = document.getElementById('btn-timer-reset');
+        const toggleSmartShuffle = document.getElementById('toggle-smart-shuffle');
+        const toggleWakelock = document.getElementById('toggle-wakelock');
+        const modalTimeup = document.getElementById('modal-timeup');
+        const btnReshuffleNow = document.getElementById('btn-reshuffle-now');
+        const btnDismissAlarm = document.getElementById('btn-dismiss-alarm');
+
+        // Initialize App
+        function init() {
+            loadLocalStorage();
+            setupEventListeners();
+            renderRoster();
+            renderTeams();
+            updateTimerUI();
+            checkTimerBackgroundState();
+        }
+
+        // --- LOCAL STORAGE MANAGER ---
+        function loadLocalStorage() {
+            try {
+                const savedRoster = localStorage.getItem('fts_roster');
+                state.roster = savedRoster ? JSON.parse(savedRoster) : [...DEFAULT_ROSTER];
+
+                const savedAttendance = localStorage.getItem('fts_attendance');
+                if (savedAttendance) {
+                    state.attendance = JSON.parse(savedAttendance);
+                } else {
+                    // Default all present
+                    state.roster.forEach(p => state.attendance[p] = true);
+                }
+
+                const savedTeams = localStorage.getItem('fts_last_teams');
+                if (savedTeams) {
+                    const parsed = JSON.parse(savedTeams);
+                    state.teamA = parsed.teamA || [];
+                    state.teamB = parsed.teamB || [];
+                }
+
+                const savedTimerState = localStorage.getItem('fts_timer_state');
+                if (savedTimerState) {
+                    const t = JSON.parse(savedTimerState);
+                    state.timedMode = t.timedMode || false;
+                    state.timerDurationMins = t.timerDurationMins || 15;
+                    state.timerRemainingSecs = t.timerRemainingSecs || 15 * 60;
+                    state.timerRunning = t.timerRunning || false;
+                    state.timerEndTime = t.timerEndTime || null;
+                }
+            } catch (e) {
+                console.error("Failed to load local storage", e);
+                state.roster = [...DEFAULT_ROSTER];
+                state.roster.forEach(p => state.attendance[p] = true);
+            }
+        }
+
+        function saveRosterAndAttendance() {
+            try {
+                localStorage.setItem('fts_roster', JSON.stringify(state.roster));
+                localStorage.setItem('fts_attendance', JSON.stringify(state.attendance));
+            } catch (e) { console.error(e); }
+        }
+
+        function saveTeamsState() {
+            try {
+                localStorage.setItem('fts_last_teams', JSON.stringify({ teamA: state.teamA, teamB: state.teamB }));
+            } catch (e) { console.error(e); }
+        }
+
+        function saveTimerState() {
+            try {
+                localStorage.setItem('fts_timer_state', JSON.stringify({
+                    timedMode: state.timedMode,
+                    timerDurationMins: state.timerDurationMins,
+                    timerRemainingSecs: state.timerRemainingSecs,
+                    timerRunning: state.timerRunning,
+                    timerEndTime: state.timerEndTime
+                }));
+            } catch (e) { console.error(e); }
+        }
+
+        // --- EVENT LISTENERS ---
+        function setupEventListeners() {
+            btnSelectAll.addEventListener('click', () => {
+                state.roster.forEach(p => state.attendance[p] = true);
+                saveRosterAndAttendance();
+                renderRoster();
+            });
+
+            btnClearAll.addEventListener('click', () => {
+                state.roster.forEach(p => state.attendance[p] = false);
+                saveRosterAndAttendance();
+                renderRoster();
+            });
+
+            // Debounced Shuffle
+            let shuffleDebounce = false;
+            btnShuffle.addEventListener('click', () => {
+                if (shuffleDebounce) return;
+                shuffleDebounce = true;
+                setTimeout(() => shuffleDebounce = false, 400);
+
+                executeShuffle();
+            });
+
+            btnUndo.addEventListener('click', undoLastShuffle);
+
+            btnSwapMode.addEventListener('click', () => {
+                state.swapMode = !state.swapMode;
+                state.swapSelected = null;
+                btnSwapMode.style.background = state.swapMode ? 'var(--accent-yellow)' : 'var(--bg-color)';
+                btnSwapMode.style.color = state.swapMode ? '#000' : 'var(--text-main)';
+                swapBanner.classList.toggle('active', state.swapMode);
+                renderTeams();
+            });
+
+            btnResetSession.addEventListener('click', () => {
+                if (confirm("Reset current session history, shuffle count, and timer? (Roster will be kept)")) {
+                    state.history = [];
+                    state.previousTeamA = null;
+                    state.previousTeamB = null;
+                    state.shuffleCount = 0;
+                    state.teamA = [];
+                    state.teamB = [];
+                    shuffleCountEl.textContent = '0';
+                    btnUndo.disabled = true;
+                    resetTimer();
+                    saveTeamsState();
+                    renderTeams();
+                }
+            });
+
+            btnContrast.addEventListener('click', () => {
+                document.body.classList.toggle('high-contrast');
+            });
+
+            btnFullscreen.addEventListener('click', () => {
+                if (!document.fullscreenElement && !document.webkitFullscreenElement) {
+                    const docEl = document.documentElement;
+                    if (docEl.requestFullscreen) {
+                        docEl.requestFullscreen().catch(err => {
+                            console.warn(`Error attempting to enable fullscreen: ${err.message}`);
+                        });
+                    } else if (docEl.webkitRequestFullscreen) { /* Safari / iOS / WebKit fallback */
+                        docEl.webkitRequestFullscreen();
+                    }
+                } else {
+                    if (document.exitFullscreen) {
+                        document.exitFullscreen();
+                    } else if (document.webkitExitFullscreen) {
+                        document.webkitExitFullscreen();
+                    }
+                }
+            });
+
+            const handleFullscreenChange = () => {
+                if (document.fullscreenElement || document.webkitFullscreenElement) {
+                    btnFullscreen.textContent = '🗗 Exit Full';
+                } else {
+                    btnFullscreen.textContent = '⛶ Fullscreen';
+                }
+            };
+
+            document.addEventListener('fullscreenchange', handleFullscreenChange);
+            document.addEventListener('webkitfullscreenchange', handleFullscreenChange);
+
+            // Roster modal
+            btnManageRoster.addEventListener('click', () => {
+                renderModalRosterList();
+                modalRoster.classList.add('active');
+            });
+            btnCloseRosterModal.addEventListener('click', () => modalRoster.classList.remove('active'));
+
+            btnAddPlayer.addEventListener('click', addPlayerFromInput);
+            inputNewPlayer.addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') addPlayerFromInput();
+            });
+
+            // Timed Mode Events
+            toggleTimedMode.addEventListener('change', (e) => {
+                state.timedMode = e.target.checked;
+                timerContainer.style.display = state.timedMode ? 'block' : 'none';
+                saveTimerState();
+            });
+
+            document.querySelectorAll('.timer-presets .chip').forEach(chip => {
+                chip.addEventListener('click', () => {
+                    document.querySelectorAll('.timer-presets .chip').forEach(c => c.classList.remove('active'));
+                    chip.classList.add('active');
+                    state.timerDurationMins = parseInt(chip.dataset.mins, 10);
+                    resetTimer();
+                });
+            });
+
+            btnTimerStart.addEventListener('click', startTimer);
+            btnTimerPause.addEventListener('click', pauseTimer);
+            btnTimerReset.addEventListener('click', resetTimer);
+
+            toggleSmartShuffle.addEventListener('change', (e) => {
+                state.smartMix = e.target.checked;
+            });
+
+            toggleWakelock.addEventListener('change', (e) => {
+                state.wakeLockEnabled = e.target.checked;
+                if (state.wakeLockEnabled) {
+                    requestWakeLock();
+                } else {
+                    releaseWakeLock();
+                }
+            });
+
+            btnReshuffleNow.addEventListener('click', () => {
+                modalTimeup.classList.remove('active');
+                executeShuffle();
+                if (state.timedMode) {
+                    resetTimer();
+                    startTimer();
+                }
+            });
+
+            btnDismissAlarm.addEventListener('click', () => {
+                modalTimeup.classList.remove('active');
+            });
+        }
+
+        // --- ROSTER & ATTENDANCE RENDERING ---
+        function renderRoster() {
+            rosterGrid.innerHTML = '';
+            let selectedCount = 0;
+
+            state.roster.forEach(player => {
+                const isSelected = !!state.attendance[player];
+                if (isSelected) selectedCount++;
+
+                const card = document.createElement('div');
+                card.className = `player-card ${isSelected ? 'selected' : ''}`;
+                card.innerHTML = `
+                    <span class="player-name">${escapeHTML(player)}</span>
+                    <div class="check-icon">${isSelected ? '✓' : ''}</div>
+                `;
+
+                card.addEventListener('click', () => {
+                    state.attendance[player] = !state.attendance[player];
+                    saveRosterAndAttendance();
+                    renderRoster();
+                });
+
+                rosterGrid.appendChild(card);
+            });
+
+            badgeSelectedCount.textContent = `${selectedCount} / ${state.roster.length}`;
+            
+            // Toggle alert if < 2 players selected
+            if (selectedCount < 2) {
+                alertBox.style.display = 'block';
+                btnShuffle.disabled = true;
+            } else {
+                alertBox.style.display = 'none';
+                btnShuffle.disabled = false;
+            }
+        }
+
+        function renderModalRosterList() {
+            modalRosterList.innerHTML = '';
+            state.roster.forEach((player, index) => {
+                const row = document.createElement('div');
+                row.className = 'edit-player-row';
+                row.innerHTML = `
+                    <span style="font-weight:700;">${escapeHTML(player)}</span>
+                    <div style="display:flex; gap:6px;">
+                        <button class="btn-icon" onclick="renamePlayer(${index})">✏️</button>
+                        <button class="btn-icon" style="color:var(--accent-red);" onclick="deletePlayer(${index})">🗑️</button>
+                    </div>
+                `;
+                modalRosterList.appendChild(row);
+            });
+        }
+
+        function addPlayerFromInput() {
+            const name = inputNewPlayer.value.trim();
+            if (name && !state.roster.includes(name)) {
+                state.roster.push(name);
+                state.attendance[name] = true;
+                inputNewPlayer.value = '';
+                saveRosterAndAttendance();
+                renderRoster();
+                renderModalRosterList();
+            }
+        }
+
+        window.renamePlayer = function(index) {
+            const oldName = state.roster[index];
+            const newName = prompt("Rename player:", oldName);
+            if (newName && newName.trim() !== "" && newName !== oldName) {
+                const trimmed = newName.trim();
+                state.roster[index] = trimmed;
+                state.attendance[trimmed] = state.attendance[oldName];
+                delete state.attendance[oldName];
+                
+                // Update active teams if applicable
+                state.teamA = state.teamA.map(p => p === oldName ? trimmed : p);
+                state.teamB = state.teamB.map(p => p === oldName ? trimmed : p);
+
+                saveRosterAndAttendance();
+                saveTeamsState();
+                renderRoster();
+                renderTeams();
+                renderModalRosterList();
+            }
+        };
+
+        window.deletePlayer = function(index) {
+            const name = state.roster[index];
+            if (confirm(`Remove ${name} from roster?`)) {
+                state.roster.splice(index, 1);
+                delete state.attendance[name];
+                state.teamA = state.teamA.filter(p => p !== name);
+                state.teamB = state.teamB.filter(p => p !== name);
+                saveRosterAndAttendance();
+                saveTeamsState();
+                renderRoster();
+                renderTeams();
+                renderModalRosterList();
+            }
+        };
+
+        // --- SHUFFLING ALGORITHMS ---
+        function executeShuffle() {
+            const selectedPlayers = state.roster.filter(p => state.attendance[p]);
+            if (selectedPlayers.length < 2) return;
+
+            // Preserve current teams for Undo
+            state.previousTeamA = [...state.teamA];
+            state.previousTeamB = [...state.teamB];
+
+            let newTeamA = [];
+            let newTeamB = [];
+
+            if (state.smartMix && state.history.length > 0) {
+                // Smart Mixing: Generate candidates and choose one with minimal similarity to recent pairs
+                let bestSplit = null;
+                let lowestScore = Infinity;
+
+                for (let i = 0; i < 15; i++) {
+                    const shuffled = fisherYates([...selectedPlayers]);
+                    const mid = Math.ceil(shuffled.length / 2);
+                    const candA = shuffled.slice(0, mid);
+                    const candB = shuffled.slice(mid);
+
+                    const score = calculateTeammateRepeatScore(candA, candB);
+                    if (score < lowestScore) {
+                        lowestScore = score;
+                        bestSplit = { teamA: candA, teamB: candB };
+                    }
+                }
+                newTeamA = bestSplit.teamA;
+                newTeamB = bestSplit.teamB;
+            } else {
+                // Pure Fisher-Yates
+                const shuffled = fisherYates([...selectedPlayers]);
+                const mid = Math.ceil(shuffled.length / 2);
+                newTeamA = shuffled.slice(0, mid);
+                newTeamB = shuffled.slice(mid);
+            }
+
+            // Assign state
+            state.teamA = newTeamA;
+            state.teamB = newTeamB;
+            state.shuffleCount++;
+            shuffleCountEl.textContent = state.shuffleCount;
+            btnUndo.disabled = false;
+
+            // Save session history pair tracking
+            recordSessionHistory(newTeamA, newTeamB);
+            saveTeamsState();
+            renderTeams();
+
+            // Handle timer trigger on shuffle if in timed mode and running
+            if (state.timedMode && state.timerRunning) {
+                resetTimer();
+                startTimer();
+            }
+        }
+
+        function fisherYates(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+            return array;
+        }
+
+        function recordSessionHistory(teamA, teamB) {
+            // Keep last 5 iterations
+            state.history.push({ teamA: [...teamA], teamB: [...teamB] });
+            if (state.history.length > 5) state.history.shift();
+        }
+
+        function calculateTeammateRepeatScore(candA, candB) {
+            let score = 0;
+            state.history.forEach(past => {
+                // Check players together on CandA that were together on past TeamA or past TeamB
+                for (let i = 0; i < candA.length; i++) {
+                    for (let j = i + 1; j < candA.length; j++) {
+                        const p1 = candA[i], p2 = candA[j];
+                        if (past.teamA.includes(p1) && past.teamA.includes(p2)) score += 2;
+                        if (past.teamB.includes(p1) && past.teamB.includes(p2)) score += 2;
+                    }
+                }
+                for (let i = 0; i < candB.length; i++) {
+                    for (let j = i + 1; j < candB.length; j++) {
+                        const p1 = candB[i], p2 = candB[j];
+                        if (past.teamA.includes(p1) && past.teamA.includes(p2)) score += 2;
+                        if (past.teamB.includes(p1) && past.teamB.includes(p2)) score += 2;
+                    }
+                }
+            });
+            return score;
+        }
+
+        function undoLastShuffle() {
+            if (!state.previousTeamA || !state.previousTeamB) return;
+            state.teamA = [...state.previousTeamA];
+            state.teamB = [...state.previousTeamB];
+            state.previousTeamA = null;
+            state.previousTeamB = null;
+            btnUndo.disabled = true;
+            saveTeamsState();
+            renderTeams();
+        }
+
+        // --- TEAMS DISPLAY & MANUAL SWAP ---
+        function renderTeams() {
+            listTeamA.innerHTML = '';
+            listTeamB.innerHTML = '';
+
+            badgeTeamA.textContent = state.teamA.length;
+            badgeTeamB.textContent = state.teamB.length;
+
+            state.teamA.forEach((player, idx) => {
+                const div = createPlayerBox(player, 'A', idx);
+                listTeamA.appendChild(div);
+            });
+
+            state.teamB.forEach((player, idx) => {
+                const div = createPlayerBox(player, 'B', idx);
+                listTeamB.appendChild(div);
+            });
+        }
+
+        function createPlayerBox(name, team, index) {
+            const div = document.createElement('div');
+            const isSwapping = state.swapSelected && state.swapSelected.team === team && state.swapSelected.index === index;
+            div.className = `team-player ${isSwapping ? 'swapping' : ''}`;
+            div.innerHTML = `<span>${escapeHTML(name)}</span>`;
+
+            div.addEventListener('click', () => {
+                if (!state.swapMode) return;
+
+                if (!state.swapSelected) {
+                    // Select first player
+                    state.swapSelected = { team, index };
+                    renderTeams();
+                } else {
+                    // Execute Swap if different team or index
+                    const sel = state.swapSelected;
+                    if (sel.team !== team) {
+                        // Swap across teams
+                        const playerA = sel.team === 'A' ? state.teamA[sel.index] : state.teamB[sel.index];
+                        const playerB = team === 'A' ? state.teamA[index] : state.teamB[index];
+
+                        if (sel.team === 'A') {
+                            state.teamA[sel.index] = playerB;
+                            state.teamB[index] = playerA;
+                        } else {
+                            state.teamB[sel.index] = playerB;
+                            state.teamA[index] = playerA;
+                        }
+                    } else if (sel.index !== index) {
+                        // Swap within same team
+                        const arr = team === 'A' ? state.teamA : state.teamB;
+                        [arr[sel.index], arr[index]] = [arr[index], arr[sel.index]];
+                    }
+
+                    // Reset Swap
+                    state.swapSelected = null;
+                    saveTeamsState();
+                    renderTeams();
+                }
+            });
+
+            return div;
+        }
+
+        // --- TIMED RESHUFFLE & ACCURATE COUNTDOWN ---
+        function startTimer() {
+            if (state.timerRunning) return;
+            state.timerRunning = true;
+            state.timerEndTime = Date.now() + (state.timerRemainingSecs * 1000);
+
+            btnTimerStart.style.display = 'none';
+            btnTimerPause.style.display = 'inline-flex';
+
+            if (state.wakeLockEnabled) requestWakeLock();
+
+            timerInterval = setInterval(updateTimerTick, 250);
+            saveTimerState();
+        }
+
+        function pauseTimer() {
+            if (!state.timerRunning) return;
+            state.timerRunning = false;
+            clearInterval(timerInterval);
+
+            const now = Date.now();
+            state.timerRemainingSecs = Math.max(0, Math.ceil((state.timerEndTime - now) / 1000));
+            state.timerEndTime = null;
+
+            btnTimerStart.style.display = 'inline-flex';
+            btnTimerPause.style.display = 'none';
+
+            saveTimerState();
+        }
+
+        function resetTimer() {
+            state.timerRunning = false;
+            clearInterval(timerInterval);
+            state.timerRemainingSecs = state.timerDurationMins * 60;
+            state.timerEndTime = null;
+
+            btnTimerStart.style.display = 'inline-flex';
+            btnTimerPause.style.display = 'none';
+
+            updateTimerUI();
+            saveTimerState();
+        }
+
+        function updateTimerTick() {
+            if (!state.timerRunning || !state.timerEndTime) return;
+
+            const now = Date.now();
+            const diff = Math.ceil((state.timerEndTime - now) / 1000);
+
+            if (diff <= 0) {
+                // Time up!
+                state.timerRemainingSecs = 0;
+                state.timerRunning = false;
+                state.timerEndTime = null;
+                clearInterval(timerInterval);
+                timerInterval = null;
+                btnTimerStart.style.display = 'inline-flex';
+                btnTimerPause.style.display = 'none';
+                saveTimerState();
+                updateTimerUI();
+                triggerAlarm();
+            } else {
+                state.timerRemainingSecs = diff;
+                updateTimerUI();
+            }
+        }
+
+        function checkTimerBackgroundState() {
+            if (state.timerRunning && state.timerEndTime) {
+                const now = Date.now();
+                const diff = Math.ceil((state.timerEndTime - now) / 1000);
+                if (diff <= 0) {
+                    state.timerRemainingSecs = 0;
+                    state.timerRunning = false;
+                    state.timerEndTime = null;
+                    saveTimerState();
+                    updateTimerUI();
+                    triggerAlarm();
+                } else {
+                    state.timerRemainingSecs = diff;
+                    timerInterval = setInterval(updateTimerTick, 250);
+                    btnTimerStart.style.display = 'none';
+                    btnTimerPause.style.display = 'inline-flex';
+                }
+            }
+        }
+
+        function updateTimerUI() {
+            const mins = Math.floor(state.timerRemainingSecs / 60);
+            const secs = state.timerRemainingSecs % 60;
+            timerDisplay.textContent = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+            toggleTimedMode.checked = state.timedMode;
+            timerContainer.style.display = state.timedMode ? 'block' : 'none';
+        }
+
+        // --- AUDIO & ALARM NOTIFICATIONS ---
+        function triggerAlarm() {
+            // Vibration
+            if ('vibrate' in navigator) {
+                navigator.vibrate([500, 250, 500, 250, 500]);
+            }
+
+            // Web Audio Synth Sound
+            try {
+                if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                if (audioCtx.state === 'suspended') audioCtx.resume();
+
+                const now = audioCtx.currentTime;
+                // Beep sequence
+                [0, 0.3, 0.6].forEach(offset => {
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(880, now + offset); // A5 note
+                    gain.gain.setValueAtTime(0.8, now + offset);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.25);
+
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+
+                    osc.start(now + offset);
+                    osc.stop(now + offset + 0.25);
+                });
+            } catch (e) {
+                console.error("Audio error", e);
+            }
+
+            // Display Modal
+            modalTimeup.classList.add('active');
+        }
+
+        // --- SCREEN WAKE LOCK API ---
+        async function requestWakeLock() {
+            try {
+                if ('wakeLock' in navigator) {
+                    wakeLock = await navigator.wakeLock.request('screen');
+                }
+            } catch (err) {
+                console.warn(`WakeLock Error: ${err.message}`);
+            }
+        }
+
+        function releaseWakeLock() {
+            if (wakeLock !== null) {
+                wakeLock.release().then(() => { wakeLock = null; });
+            }
+        }
+
+        // Handle tab visibility change for timer accuracy & wake lock re-acquisition
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'visible') {
+                if (state.timerRunning) {
+                    updateTimerTick();
+                    if (state.wakeLockEnabled) requestWakeLock();
+                }
+            }
+        });
+
+        // Helper
+        function escapeHTML(str) {
+            return str.replace(/[&<>'"]/g, 
+                tag => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[tag] || tag));
+        }
+
+        // Run on DOM load
+        window.onload = init;
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('./sw.js').catch(err => console.warn('Offline setup failed:', err));
+            });
+        }
+    </script>
+</body>
+</html>
