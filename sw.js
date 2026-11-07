@@ -1,4 +1,4 @@
-const CACHE = 'football-shuffler-v1';
+const CACHE = 'football-shuffler-v2';
 const ASSETS = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(ASSETS)));
