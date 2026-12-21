@@ -53,7 +53,7 @@ test('v2 survives failed install, upgrades live and works offline in isolation',
   // Remove the legacy fallback so only the new worker can serve the app.
   await page.evaluate(() => caches.delete('football-shuffler-v2'));
   await reloadOffline();
-  for (const path of ['./', 'index.html', 'manifest.json', 'icon-192.png', 'icon-512.png']) {
+  for (const path of ['./', 'index.html', 'rotation.js', 'manifest.json', 'icon-192.png', 'icon-512.png']) {
     expect(await page.evaluate(async path => (await fetch(path)).ok, path)).toBe(true);
   }
   for (const smart of [false, true]) {
@@ -65,4 +65,72 @@ test('v2 survives failed install, upgrades live and works offline in isolation',
     expect(result.flat().sort()).toEqual(['TestA', 'TestB', 'TestC']);
     expect(Math.abs(result[0].length - result[1].length)).toBeLessThanOrEqual(1);
   }
+});
+
+test('FTS-021 scoped v3 upgrades to v5 with offline rotation assets', async ({ page, site, context }) => {
+  const current = site.worker;
+  const prefix = 'football-shuffler:' + encodeURIComponent(site.url) + ':v';
+  site.worker = current.replace('VERSION = 5', 'VERSION = 3').replace("'./rotation.js', ", '');
+  await site.open();
+  expect(await page.evaluate(() => caches.keys())).toContain(prefix + '3');
+  await page.click('#btn-select-all');
+  const before = await page.evaluate(() => ({ ...localStorage }));
+  site.worker = current;
+  expect(await update(page)).toBe('activated');
+  expect(await page.evaluate(() => caches.keys())).toEqual([prefix + '5']);
+  await context.setOffline(true);
+  await page.reload();
+  await page.click('#fair');
+  await expect(page.locator('#participants')).toContainText('4 attending');
+  expect(await page.evaluate(() => ({ ...localStorage }))).toEqual(before);
+});
+
+test('RF-04 upgrade actual d795eb8 installation and use rotation offline', async ({ page, site, context }) => {
+  const { execFileSync } = require('node:child_process');
+  const release = 'd795eb8f6cf1ed59914479b4eb0370e3f8a31e23';
+  const files = ['index.html', 'sw.js', 'manifest.json', 'icon-192.png', 'icon-512.png'];
+  site.baseline = new Map(files.map(file => [file, execFileSync('git', ['show', release + ':' + file])]));
+  const prefix = 'football-shuffler:' + encodeURIComponent(site.url) + ':v';
+  const roster = Array.from({ length: 9 }, (_, i) => 'Upgrade' + i);
+  await site.open();
+  await expect(page.locator('#fair')).toHaveCount(0);
+  expect(await page.evaluate(() => caches.keys())).toEqual([prefix + '3']);
+  await page.evaluate(async names => {
+    localStorage.fts_roster = JSON.stringify(names);
+    localStorage.fts_attendance = JSON.stringify(Object.fromEntries(names.map((name, i) => [name, i < 8])));
+    localStorage.fts_timer_state = JSON.stringify({ timedMode: true, timerRemainingSecs: 123, timerRunning: false });
+    const foreign = await caches.open('unrelated-app');
+    await foreign.put('./probe', new Response('preserved'));
+  }, roster);
+  await page.reload();
+  await page.click('#btn-shuffle');
+  const before = await page.evaluate(() => ({ ...localStorage }));
+  const teams = JSON.parse(before.fts_last_teams);
+  expect([...teams.teamA, ...teams.teamB].sort()).toEqual(roster.slice(0, 8));
+  async function verifyLegacy() {
+    expect(await page.evaluate(() => ({ ...localStorage }))).toEqual(before);
+    expect(await page.evaluate(() => [state.roster, state.attendance, state.teamA, state.teamB, state.timerRemainingSecs]))
+      .toEqual([roster, JSON.parse(before.fts_attendance), teams.teamA, teams.teamB, 123]);
+    await expect(page.locator('#timer-display')).toHaveText('02:03');
+    await expect(page.locator('.player-card.selected')).toHaveCount(8);
+  }
+  await verifyLegacy();
+  site.baseline = null;
+  expect(await update(page)).toBe('activated');
+  await expect(page.locator('#fair')).toHaveCount(0);
+  expect((await page.evaluate(() => caches.keys())).sort()).toEqual([prefix + '5', 'unrelated-app'].sort());
+  await context.setOffline(true);
+  const script = page.waitForResponse(site.url + 'rotation.js');
+  await page.reload();
+  const response = await script;
+  expect(response.ok() && response.fromServiceWorker()).toBe(true);
+  await verifyLegacy();
+  expect(await page.evaluate(async () => (await (await caches.open('unrelated-app')).match('./probe')).text()))
+    .toBe('preserved');
+  await page.click('#fair');
+  await expect(page.locator('#participants')).toContainText('8 attending');
+  await page.click('#confirm-players');
+  await page.click('#generate');
+  await expect(page.locator('#lineup p')).toHaveCount(3);
+  expect(await page.evaluate(() => ({ ...localStorage }))).toEqual(before);
 });

@@ -66,7 +66,7 @@ test('FTS-001 cleanup removes only older versions of this exact scope', async ()
   await nested.dispatch('install');
   assert.equal(stores.size, 2);
   const prefix = 'football-shuffler:' + encodeURIComponent(scope) + ':v';
-  const old = prefix + '2';
+  const old = prefix + '4';
   stores.set(prefix + '99', {});
   stores.set(prefix + '1-backup', {});
   const keep = [...stores.keys()];
@@ -75,7 +75,7 @@ test('FTS-001 cleanup removes only older versions of this exact scope', async ()
   assert.deepEqual([...stores.keys()], keep);
   assert.equal(await nested.dispatch('fetch'), nested.scope);
   assert.equal(dispatch('fetch', '../other/'), undefined);
-  for (const asset of ['./', 'index.html', 'manifest.json', 'icon-192.png', 'icon-512.png']) {
+  for (const asset of ['./', 'index.html', 'rotation.js', 'manifest.json', 'icon-192.png', 'icon-512.png']) {
     assert.equal(await dispatch('fetch', asset), scope);
   }
 });
@@ -85,7 +85,7 @@ test('FTS-001 failed precache rejects installation and preserves previous cache'
   const prefix = 'football-shuffler:' + encodeURIComponent(scope) + ':v';
   const previous = { match: async () => 'working' };
   stores.set(prefix + '2', previous);
-  stores.set(prefix + '3', { addAll: async () => { throw Error('missing asset'); } });
+  stores.set(prefix + '5', { addAll: async () => { throw Error('missing asset'); } });
   await assert.rejects(dispatch('install'), /missing asset/);
   assert.equal(stores.get(prefix + '2'), previous);
 });

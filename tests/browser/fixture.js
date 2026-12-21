@@ -7,7 +7,7 @@ const scope = '/football-team-shuffler/';
 const read = file => readFileSync(join(__dirname, '../..', file));
 const assets = new Map([
   ['index.html', 'text/html; charset=utf-8'], ['sw.js', 'application/javascript'],
-  ['manifest.json', 'application/json'], ['icon-192.png', 'image/png'], ['icon-512.png', 'image/png']
+  ['rotation.js', 'application/javascript'], ['manifest.json', 'application/json'], ['icon-192.png', 'image/png'], ['icon-512.png', 'image/png']
 ]);
 
 const test = base.extend({
@@ -15,8 +15,9 @@ const test = base.extend({
     const site = { worker: read('sw.js').toString() };
     const server = createServer((req, res) => {
       const file = req.url.slice(scope.length) || 'index.html';
-      if (!req.url.startsWith(scope) || !assets.has(file)) return res.writeHead(404).end();
+      if (!req.url.startsWith(scope) || !assets.has(file) || (site.baseline && !site.baseline.has(file))) return res.writeHead(404).end();
       res.writeHead(200, { 'Content-Type': assets.get(file), 'Cache-Control': 'no-store' });
+      if (site.baseline) return res.end(site.baseline.get(file));
       res.end(file === 'sw.js' ? site.worker : read(file));
     });
     await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
