@@ -1,8 +1,8 @@
 // Legacy v1/v2 names have no scope and may be shared by multiple deployments.
 const PREFIX = 'football-shuffler:' + encodeURIComponent(self.registration.scope) + ':v';
-const VERSION = 5;
+const VERSION = 6;
 const CACHE = PREFIX + VERSION;
-const ASSETS = ['./', './index.html', './rotation.js', './manifest.json', './icon-192.png', './icon-512.png'];
+const ASSETS = ['./', './index.html', './rotation.js', './rotation-engine.js', './manifest.json', './icon-192.png', './icon-512.png'];
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(ASSETS)));
   self.skipWaiting();
