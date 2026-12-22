@@ -73,11 +73,7 @@ const rotation = (() => {
   const el = id => document.getElementById(id);
   const notice = el('notice');
   let legacy, reviewed, snapshot, candidate, saved, stale = false;
-
-  function readDraft() {
-    const raw = localStorage.getItem(key);
-    return raw === null ? null : validate(JSON.parse(raw));
-  }
+  const live = rotationSession.connect(key, () => legacy?.().running, () => enter(true), () => mode(false));
 
   function showTeams(container, draft) {
     const labels = new Map(draft.players.map(p => [p.id, p.name]));
@@ -105,7 +101,8 @@ const rotation = (() => {
 
   function reset() {
     reviewed = snapshot = saved = null;
-    for (const id of ['setup', 'preview', 'discard']) el(id).hidden = true;
+    for (const id of ['setup', 'preview', 'discard', 'start-session', 'restore-draft']) el(id).hidden = true;
+    el('lineup').hidden = false;
     el('confirm-players').hidden = false;
     el('side').value = '3';
     el('minutes').value = '15';
@@ -125,7 +122,10 @@ const rotation = (() => {
   }
 
   window.addEventListener('storage', event => {
-    if (event.key === key || event.key === null) changed();
+    if (event.key === key || event.key === null) {
+      if (!live.conflict()) changed();
+    }
+    if (event.key === 'fts_timer_state' && live.running()) live.conflict();
   });
 
   function review() {
@@ -165,20 +165,31 @@ const rotation = (() => {
         return;
       }
       try {
-        const draft = readDraft();
-        if (draft) {
+        const raw = localStorage.getItem(key);
+        if (raw !== null) {
           const teams = document.createElement('div');
-          showTeams(teams, draft);
-          inspection.append(summary(draft), teams);
+          const record = JSON.parse(raw);
+          if (record?.schemaVersion === 2) {
+            const { state } = rotationSession.decode(raw);
+            showTeams(teams, { players: state.draft.players, formation: state.current });
+            inspection.append('Saved session · ' + state.phase + ' · Interval ' + (state.sequence + 1) +
+              ' · Read only', teams);
+          } else {
+            const draft = validate(record);
+            showTeams(teams, draft);
+            inspection.append(summary(draft), teams);
+          }
         }
-      } catch { inspection.append('Draft unavailable, invalid or unsupported. Storage unchanged.'); }
+      } catch { inspection.append('Rotation unavailable, invalid or unsupported. Storage unchanged.'); }
       return;
     }
     mode(true);
     if (stale || (snapshot && !fresh)) return;
     reset();
     try {
-      saved = readDraft();
+      const raw = localStorage.getItem(key);
+      if (live.open(raw)) return;
+      saved = raw === null ? null : validate(JSON.parse(raw));
     } catch {
       notice.textContent = 'Draft unavailable, invalid or unsupported. Storage unchanged. Check browser storage or app version.';
       return;
@@ -186,6 +197,7 @@ const rotation = (() => {
     if (saved) {
       notice.textContent = summary(saved);
       showTeams(el('lineup'), saved);
+      el('start-session').hidden = false;
       el('discard').hidden = false;
     } else if (legacy?.().roster !== undefined) review();
     else notice.textContent = 'No saved draft. Team Shuffler must start before importing attendance.';
@@ -212,7 +224,9 @@ const rotation = (() => {
     } catch (error) { el('capacity').textContent = error.message; }
   }
 
-  el('classic').onclick = () => mode(false);
+  el('classic').onclick = live.leave;
+  el('live-contrast').onclick = () => el('btn-contrast').click();
+  el('live-fullscreen').onclick = () => el('btn-fullscreen').click();
   el('fair').onclick = () => enter();
   el('confirm-players').onclick = () => {
     const previous = reviewed;
@@ -246,16 +260,16 @@ const rotation = (() => {
   };
   el('discard').onclick = () => {
     if (!confirm('Discard this rotation draft and start again?')) return;
-    if (saved) {
-      try {
-        if (JSON.stringify(readDraft()) !== JSON.stringify(saved)) return changed();
-        localStorage.removeItem(key);
-      } catch {
-        notice.textContent = 'Cannot discard draft. Check local storage and retry.';
-        return;
-      }
-    }
+    if (saved) return live.discard();
     enter(true);
   };
-  return { connect(read) { legacy = read; } };
+  return {
+    canStartClassic: live.canStartClassic,
+    connect(read) {
+      legacy = read;
+      try {
+        if (!legacy().running && JSON.parse(localStorage.getItem(key))?.schemaVersion === 2) enter();
+      } catch { /* Mode entry reports unreadable records without overwriting them. */ }
+    }
+  };
 })();
