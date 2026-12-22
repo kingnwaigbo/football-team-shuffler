@@ -95,6 +95,25 @@ football training assistant optimised for mobile use.
 - Do not push, merge or deploy without approval.
 - Keep changes traceable to a feature or defect ID.
 
+## Backlog maintenance
+
+- Before closing a task, record every deferred defect,
+  enhancement and technical debt item, outstanding
+  verification task and accepted limitation in
+  [the backlog](docs/BACKLOG.md).
+- Search open and closed GitHub Issues and merged PRs
+  first. Reuse existing IDs and issues. Keep completed
+  findings closed. Link related work and evidence.
+- GitHub Issues are authoritative for actionable work.
+  Record ID, title, description, category, proposed
+  priority, status, reproduction steps where applicable,
+  acceptance criteria, dependencies and source.
+  Use synthetic players only.
+- Update the index and links in the same change.
+  If GitHub is unavailable, keep the full entry in the
+  index until reconciled. Cite Product Owner decisions
+  for accepted limitations and changes to their scope.
+
 ## Definition of Done
 
 A change is ready for acceptance testing when:
