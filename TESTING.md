@@ -25,7 +25,22 @@ The last command runs both suites in sequence and stops on failure. The Node sui
 
 **FTS-007 / BUG-06 — Timer restoration and controls.** A saved zero should display 00:00. The fallback in loadLocalStorage restores 900 seconds and displays 15:00. The expired timer case marks only the final assertion as an expected failure. A different incorrect display or an unexpected pass fails the suite. Remove the annotation and guard when correcting the defect. Playwright counts expected failures toward successful completion.
 
-Production files are index.html, rotation.js, rotation-engine.js, sw.js, manifest.json and the two icons. Jekyll exclusions apply to branch-based Pages builds. For manual static publishing copy only production files. Never publish the repository wholesale with test artifacts.
+Production files are index.html, rotation.js, rotation-engine.js, rotation-session.js, sw.js, manifest.json and the two icons. Jekyll exclusions apply to branch-based Pages builds. For manual static publishing copy only production files. Never publish the repository wholesale with test artifacts.
+
+## FTS-023 live training
+
+See [the clock and persistence contract](docs/FTS-023-Session-Contract.md). FTS-021 and FTS-022 sections below describe earlier milestones. The current deployment uses cache v7. The pinned v6 fixture requires Git history including a3f3d1bd41aab71956810e0b9d493091e6f088e5.
+
+Run both commands twice with Node 24 and the installed Playwright Chromium. One worker limits contention on slower machines.
+
+```sh
+node --test tests/*.test.js
+node node_modules/playwright/cli.js test --workers=1
+```
+
+Target the new checks with `node --test tests/rotation-session.test.js` and `node node_modules/playwright/cli.js test tests/browser/session.spec.js tests/browser/offline.spec.js --workers=1`. The live tests use synthetic participants and Playwright clocks. They cover 320px layout, pause, delayed callbacks, full and partial exchanges, pending reload, clock changes, explicit recovery, duplicate activation, ending, summary retention, missing primary, failed saves and stale tabs. The v5 and v6 upgrade cases load each release from Git and preserve generated teams, timer, draft and an unrelated cache. The full Node run includes all 1,209 FTS-022 comparisons.
+
+For manual checks generate a saved one-minute 3v3 draft with eight synthetic attendees, then start explicitly. Pause and switch modes, return and resume. Lock the device, then check for a pending change or time review at expiry. Reopen offline and verify the coach must confirm each rotation. Confirm only two players change on one side. End, reload and verify the summary persists. Repeat with ten participants for a full replacement. Repeat on installed Android to check audio, fullscreen and background limitations. Never clear site data during an upgrade test.
 
 ## FTS-021 rotation foundation
 

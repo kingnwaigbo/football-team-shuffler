@@ -2,6 +2,10 @@
 
 **Approved by the Product Owner on 21 December 2026**
 
+**Epic status — Fair Play Rotation MVP complete · 22 December 2026**
+
+FTS-021, FTS-022 and FTS-023 are complete. Technical review and Product Owner acceptance testing have passed. The [live session contract](FTS-023-Session-Contract.md) documents timing, coach confirmation, persistence and recovery.
+
 These decisions are binding requirements for FTS-021, FTS-022 and FTS-023. Each increment implements only its assigned scope.
 
 ## PD-01 — Outgoing team selection

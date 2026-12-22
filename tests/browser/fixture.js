@@ -6,7 +6,7 @@ const { join } = require('node:path');
 const scope = '/football-team-shuffler/';
 const read = file => readFileSync(join(__dirname, '../..', file));
 const assets = new Map([
-  ['rotation-engine.js', 'application/javascript'],
+  ['rotation-engine.js', 'application/javascript'], ['rotation-session.js', 'application/javascript'],
   ['index.html', 'text/html; charset=utf-8'], ['sw.js', 'application/javascript'],
   ['rotation.js', 'application/javascript'], ['manifest.json', 'application/json'], ['icon-192.png', 'image/png'], ['icon-512.png', 'image/png']
 ]);

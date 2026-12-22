@@ -53,7 +53,7 @@ test('v2 survives failed install, upgrades live and works offline in isolation',
   // Remove the legacy fallback so only the new worker can serve the app.
   await page.evaluate(() => caches.delete('football-shuffler-v2'));
   await reloadOffline();
-  for (const path of ['./', 'index.html', 'rotation.js', 'rotation-engine.js', 'manifest.json', 'icon-192.png', 'icon-512.png']) {
+  for (const path of ['./', 'index.html', 'rotation.js', 'rotation-engine.js', 'rotation-session.js', 'manifest.json', 'icon-192.png', 'icon-512.png']) {
     expect(await page.evaluate(async path => (await fetch(path)).ok, path)).toBe(true);
   }
   for (const smart of [false, true]) {
@@ -67,17 +67,17 @@ test('v2 survives failed install, upgrades live and works offline in isolation',
   }
 });
 
-test('FTS-021 scoped v3 upgrades to v6 with offline rotation assets', async ({ page, site, context }) => {
+test('FTS-021 scoped v3 upgrades to v7 with offline rotation assets', async ({ page, site, context }) => {
   const current = site.worker;
   const prefix = 'football-shuffler:' + encodeURIComponent(site.url) + ':v';
-  site.worker = current.replace('VERSION = 6', 'VERSION = 3').replace("'./rotation.js', './rotation-engine.js', ", '');
+  site.worker = current.replace('VERSION = 7', 'VERSION = 3').replace("'./rotation.js', './rotation-engine.js', './rotation-session.js', ", '');
   await site.open();
   expect(await page.evaluate(() => caches.keys())).toContain(prefix + '3');
   await page.click('#btn-select-all');
   const before = await page.evaluate(() => ({ ...localStorage }));
   site.worker = current;
   expect(await update(page)).toBe('activated');
-  expect(await page.evaluate(() => caches.keys())).toEqual([prefix + '6']);
+  expect(await page.evaluate(() => caches.keys())).toEqual([prefix + '7']);
   await context.setOffline(true);
   await page.reload();
   await page.click('#fair');
@@ -118,7 +118,7 @@ test('RF-04 upgrade actual d795eb8 installation and use rotation offline', async
   site.baseline = null;
   expect(await update(page)).toBe('activated');
   await expect(page.locator('#fair')).toHaveCount(0);
-  expect((await page.evaluate(() => caches.keys())).sort()).toEqual([prefix + '6', 'unrelated-app'].sort());
+  expect((await page.evaluate(() => caches.keys())).sort()).toEqual([prefix + '7', 'unrelated-app'].sort());
   await context.setOffline(true);
   const script = page.waitForResponse(site.url + 'rotation.js');
   await page.reload();
@@ -135,14 +135,18 @@ test('RF-04 upgrade actual d795eb8 installation and use rotation offline', async
   expect(await page.evaluate(() => ({ ...localStorage }))).toEqual(before);
 });
 
-test('FTS-022 actual v5 teams, paused timer and draft survive offline v6 upgrade', async ({ page, site, context }) => {
+for (const [version, release] of [
+  [5, 'f69f1103fa7f97853def4c1adb2331031768b901'],
+  [6, 'a3f3d1bd41aab71956810e0b9d493091e6f088e5']
+]) test('FTS-023 actual v' + version + ' teams, paused timer and draft survive offline v7 upgrade', async ({ page, site, context }) => {
   const { execFileSync } = require('node:child_process');
-  const release = 'f69f1103fa7f97853def4c1adb2331031768b901';
+
   const files = ['index.html', 'rotation.js', 'sw.js', 'manifest.json', 'icon-192.png', 'icon-512.png'];
+  if (version === 6) files.push('rotation-engine.js');
   site.baseline = new Map(files.map(file => [file, execFileSync('git', ['show', release + ':' + file])]));
   const prefix = 'football-shuffler:' + encodeURIComponent(site.url) + ':v';
   await site.open();
-  expect(await page.evaluate(() => caches.keys())).toEqual([prefix + '5']);
+  expect(await page.evaluate(() => caches.keys())).toEqual([prefix + version]);
   await page.evaluate(async () => {
     const names = Array.from({ length: 8 }, (_, i) => 'Fixture' + i);
     localStorage.fts_roster = JSON.stringify(names);
@@ -170,14 +174,15 @@ test('FTS-022 actual v5 teams, paused timer and draft survive offline v6 upgrade
   expect(JSON.parse(saved[key]).schemaVersion).toBe(1);
   site.baseline = null;
   expect(await update(page)).toBe('activated');
-  expect((await page.evaluate(() => caches.keys())).sort()).toEqual([prefix + '6', 'another-scope'].sort());
+  expect((await page.evaluate(() => caches.keys())).sort()).toEqual([prefix + '7', 'another-scope'].sort());
   await context.setOffline(true);
-  const script = page.waitForResponse(site.url + 'rotation-engine.js');
+  const script = page.waitForResponse(site.url + 'rotation-session.js');
   await page.reload();
   expect((await script).fromServiceWorker()).toBe(true);
   await verifyLegacy();
   await page.click('#fair');
   await expect(page.locator('#lineup p')).toHaveCount(3);
+  await expect(page.locator('#start-session')).toBeVisible();
   expect(await page.evaluate(key => {
     const start = rotationEngine.start(JSON.parse(localStorage.getItem(key)));
     return rotationEngine.propose(rotationEngine.advance(start, 900000)).reason.code;
